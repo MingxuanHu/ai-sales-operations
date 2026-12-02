@@ -58,6 +58,21 @@ export async function checkDemos(app) {
   assert.notEqual(first.name, second.name)
   assert.notEqual(first.organisationId, second.organisationId)
   assert.equal((await profile('legacy')).memberships.length, 3)
+  // Two distinct requests compete for the final demo slot, while the original ID still replays.
+  const lastSlot = await Promise.all([create(randomUUID()), create(randomUUID())])
+  assert.deepEqual(lastSlot.map(({ status }) => status).sort(), [201, 409])
+  assert.match((await lastSlot.find(({ status }) => status === 409).json()).message, /Maximum 3 demo organisations/)
+  assert.equal((await create(key)).status, 200)
+  const createRegular = (requestId) => fetch(base + '/organisations', {
+    method: 'POST', headers: { authorization: 'Bearer legacy', 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Another business', requestId }),
+  })
+  const regularKey = randomUUID()
+  assert.equal((await createRegular(regularKey)).status, 201)
+  const full = await createRegular(randomUUID())
+  assert.equal(full.status, 409)
+  assert.match((await full.json()).message, /Maximum 5 organisations/)
+  assert.equal((await createRegular(regularKey)).status, 200)
   assert.equal((await get('/organisations/' + first.organisationId + '/products', 'alice')).status, 404)
   const demoOrdersPath = '/organisations/' + first.organisationId + '/orders'
   assert.equal((await get(demoOrdersPath, 'alice')).status, 404)
@@ -287,5 +302,5 @@ export async function checkDemos(app) {
   assert.equal((await profile('legacy')).userId, userId)
   assert.equal((await profile('alice')).userId, alice.userId)
   assert.equal((await get(demoOrdersPath, 'legacy')).status, 404)
-
+  assert.equal((await create(randomUUID())).status, 201)
 }

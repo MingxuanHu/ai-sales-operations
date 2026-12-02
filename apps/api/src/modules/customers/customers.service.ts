@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { isForeignKeyViolation } from '../../database/prisma-errors'
 import { PrismaService } from '../../database/prisma.service'
 import { Prisma } from '../../generated/prisma/client'
+import { requireCreationCapacity } from '../identity/creation-limits'
 import { IdentityService } from '../identity/identity.service'
 import { customerInput } from './customer-input'
 
@@ -46,7 +47,10 @@ export class CustomersService {
 
   create(organisationId: string, userId: string, body: unknown) {
     return this.asAdmin(organisationId, userId, true, async (tx) => {
-      const customer = await tx.customer.create({ data: { ...customerInput(body), organisationId }, select: directoryFields })
+      const data = customerInput(body)
+      // Count under the organisation lock so two writes cannot claim the last slot.
+      requireCreationCapacity('customers', await tx.customer.count({ where: { organisationId } }))
+      const customer = await tx.customer.create({ data: { ...data, organisationId }, select: directoryFields })
       return customer
     })
   }

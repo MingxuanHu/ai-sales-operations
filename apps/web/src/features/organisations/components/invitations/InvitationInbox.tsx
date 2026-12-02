@@ -63,8 +63,9 @@ export function InvitationInbox({ api, userId, onJoined, target }: {
       if (!request.signal.aborted) onJoined(result.organisationId)
     } catch (failure) {
       if (request.signal.aborted) return
+      // Display the server's reason when accepting an invitation conflicts with current organisation state.
       setError(failure instanceof ApiError && failure.status === 409
-        ? 'This invitation is no longer available. Refresh your invitations to see the latest list.'
+        ? failure.detail ?? 'This invitation is no longer available. Refresh your invitations to see the latest list.'
         : 'Your request could not be completed. Please try again.')
     } finally {
       if (!request.signal.aborted) {

@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { PrismaService } from '../../database/prisma.service'
 import { Prisma } from '../../generated/prisma/client'
 import { MembershipRole } from '../../generated/prisma/enums'
+import { requireCreationCapacity } from './creation-limits'
 import { IdentityService } from './identity.service'
 
 const sevenDays = 7 * 24 * 60 * 60 * 1000
@@ -46,6 +47,11 @@ export class InvitationsService {
         if (pending.role !== role) throw new ConflictException('A pending invitation has a different role')
         return { invitationId: pending.id, role, expiresAt: pending.expiresAt, created: false }
       }
+      // Resolved invitations remain stored, so count them as well as pending ones.
+      requireCreationCapacity('invitations', await tx.invitation.count({ where: { organisationId } }))
+      if (!membership) {
+        requireCreationCapacity('memberships', await tx.membership.count({ where: { organisationId } }))
+      }
       if (pending) {
         await tx.invitation.update({
           where: { id: pending.id }, data: { status: 'expired', resolvedAt: now },
@@ -89,6 +95,8 @@ export class InvitationsService {
       const where = { organisationId_userId: { organisationId, userId } }
       const membership = await tx.membership.findUnique({ where })
       if (!membership) {
+        // Other invitations may have been accepted since this one was issued.
+        requireCreationCapacity('memberships', await tx.membership.count({ where: { organisationId } }))
         await tx.membership.create({ data: { organisationId, userId, role: invitation.role } })
       } else if (membership.status === 'removed') {
         await tx.membership.update({ where, data: { status: 'active', role: invitation.role } })

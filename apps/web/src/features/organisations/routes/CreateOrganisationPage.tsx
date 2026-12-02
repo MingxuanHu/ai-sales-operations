@@ -1,6 +1,6 @@
 import { Alert, Button, Modal, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import type { Membership, OrganisationsApi } from '../api/organisations'
+import { ApiError, type Membership, type OrganisationsApi } from '../api/organisations'
 
 export function CreateOrganisationPage({ api, onJoined, onDemoCreated }: {
   api: OrganisationsApi
@@ -9,7 +9,7 @@ export function CreateOrganisationPage({ api, onJoined, onDemoCreated }: {
 }) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<'regular' | 'demo'>()
-  const [demoError, setDemoError] = useState(false)
+  const [demoError, setDemoError] = useState('')
   const [error, setError] = useState('')
   // Refs remember the retry ID and the current browser request without updating the UI.
   const createAttempt = useRef<{ name: string; id: string } | undefined>(undefined)
@@ -40,8 +40,13 @@ export function CreateOrganisationPage({ api, onJoined, onDemoCreated }: {
     try {
       const result = await api.create(attempt.name, attempt.id, request.signal)
       if (!request.signal.aborted) onJoined(result.organisationId)
-    } catch {
-      if (!request.signal.aborted) setError('Your request could not be completed. Please try again.')
+    } catch (failure) {
+      // Display the API's capacity message in the form when the create request is rejected.
+      if (!request.signal.aborted) {
+        setError(failure instanceof ApiError && failure.status === 409 && failure.detail
+          ? failure.detail
+          : 'Your request could not be completed. Please try again.')
+      }
     } finally {
       pending.current = null
       if (!request.signal.aborted) setBusy(undefined)
@@ -60,8 +65,13 @@ export function CreateOrganisationPage({ api, onJoined, onDemoCreated }: {
       if (request.signal.aborted) return
       demoAttempt.current = undefined
       onDemoCreated(membership)
-    } catch {
-      if (!request.signal.aborted) setDemoError(true)
+    } catch (failure) {
+      // The message also controls whether React opens the error modal.
+      if (!request.signal.aborted) {
+        setDemoError(failure instanceof ApiError && failure.status === 409 && failure.detail
+          ? failure.detail
+          : 'Try again.')
+      }
     } finally {
       pending.current = null
       if (!request.signal.aborted) setBusy(undefined)
@@ -95,8 +105,8 @@ export function CreateOrganisationPage({ api, onJoined, onDemoCreated }: {
           </Stack>
         </Paper>
       </SimpleGrid>
-      <Modal opened={demoError} onClose={() => setDemoError(false)} title="Could not create the demo">
-        <Text>Try again.</Text>
+      <Modal opened={Boolean(demoError)} onClose={() => setDemoError('')} title="Could not create the demo">
+        <Text>{demoError}</Text>
       </Modal>
     </Stack>
   )
