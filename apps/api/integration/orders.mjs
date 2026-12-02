@@ -60,6 +60,8 @@ export async function checkOrders(app) {
     assert.match(error.message, /Discount percent/)
   }
   await request('POST', orders, 'bob', 400, { ...input, lines: [] })
+  const tooManyLines = await request('POST', orders, 'bob', 409, { ...input, lines: Array(26).fill(input.lines[0]) })
+  assert.match(tooManyLines.message, /Maximum 25 order lines/)
   assert.deepEqual(await request('GET', orders, 'bob', 200), { orders: [] })
 
   // The request key is checked under the same tenant lock as the write.
@@ -233,6 +235,16 @@ export async function checkOrders(app) {
   await command(approved, 'approve', 'charlie', 409)
   await command(approved, 'reject', 'charlie', 409)
   assert.deepEqual(await request('GET', orders + '/' + approved.id, 'charlie', 200), automaticallyFulfilled)
+
+  // Existing orders of every status count, while an identical submission can still replay.
+  const original = await database.salesOrder.findUniqueOrThrow({ where: { id: approved.id } })
+  const remaining = 250 - await database.salesOrder.count({ where: { organisationId: alpha } })
+  await database.salesOrder.createMany({
+    data: Array.from({ length: remaining }, () => ({ ...original, id: randomUUID(), requestId: randomUUID() })),
+  })
+  const full = await request('POST', orders, 'bob', 409, { ...input, requestId: randomUUID() })
+  assert.match(full.message, /Maximum 250 orders/)
+  assert.deepEqual(await request('POST', orders, 'bob', 201, input), automaticallyFulfilled)
 
   await request('DELETE', a + '/memberships/' + charlie, 'alice', 204)
   await command(pending, 'approve', 'charlie', 404)

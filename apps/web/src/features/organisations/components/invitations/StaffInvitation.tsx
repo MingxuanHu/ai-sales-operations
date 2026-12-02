@@ -23,6 +23,8 @@ function invitationError(error: unknown, action: Action) {
       if (error.detail === 'A pending invitation has a different role') {
         return 'A pending invitation has a different role. Submit again with the original role to recover its confirmation and revoke it before offering a different role.'
       }
+      // Use the API message for other conflicts, such as an organisation reaching capacity.
+      if (error.detail) return error.detail
       return 'The recipient may already be a member or have a pending invitation with a different role.'
     }
   }

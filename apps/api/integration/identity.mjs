@@ -134,6 +134,31 @@ export async function checkIdentity(app) {
   await request('POST', '/invitations/' + replacementInvitation.invitationId + '/accept', 'charlie', 409)
   await request('DELETE', companyAPath + '/invitations/' + replacementInvitation.invitationId, 'bob', 204)
 
+  // Removed memberships still occupy rows and count toward the storage limit.
+  const invitationsPath = companyAPath + '/invitations'
+  const pendingAtCapacity = await request('POST', invitationsPath, 'bob', 201, managerInvitationBody)
+  const fillerUsers = await database.applicationUser.createManyAndReturn({ data: Array.from({ length: 23 }, () => ({})) })
+  await database.membership.createMany({
+    data: fillerUsers.map(({ id }) => ({ organisationId: companyAId, userId: id, role: 'salesperson', status: 'removed' })),
+  })
+  const memberLimit = await request('POST', '/invitations/' + pendingAtCapacity.invitationId + '/accept', 'charlie', 409)
+  assert.match(memberLimit.message, /Maximum 25 memberships/)
+
+  // Revoked invitations still occupy rows. Recovering a pending invitation needs no new row.
+  const where = { organisationId: companyAId }
+  const remaining = 100 - await database.invitation.count({ where })
+  await database.invitation.createMany({
+    data: Array.from({ length: remaining }, () => ({
+      ...where, issuedByUserId: bobProfile.userId, recipientUserId: charlieProfile.userId,
+      role: 'manager', status: 'revoked', expiresAt: new Date(Date.now() + 60_000), resolvedAt: new Date(),
+    })),
+  })
+  assert.deepEqual(await request('POST', invitationsPath, 'bob', 200, managerInvitationBody), pendingAtCapacity)
+  const invitationLimit = await request('POST', invitationsPath, 'bob', 409, {
+    recipientUserId: fillerUsers[0].id, role: 'manager',
+  })
+  assert.match(invitationLimit.message, /Maximum 100 invitations/)
+
   // With two administrators, either self-demotion is valid on its own.
   await request('PATCH', companyAPath + '/memberships/' + aliceProfile.userId, 'bob', 200, { role: 'admin' })
   // Send both demotions together. One succeeds and the last-admin rule rejects the other with 409.

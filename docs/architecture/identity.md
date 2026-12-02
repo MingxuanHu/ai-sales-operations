@@ -295,6 +295,20 @@ All routes below use the bearer token, return JSON except for `204`, and send `C
 | `PATCH /api/organisations/{organisationId}/memberships/{userId}` | Active admin. Input `{ role }` with one of the three membership roles. `200 { userId, role, status }` for an active target. An absent or removed target gives `404`. |
 | `DELETE /api/organisations/{organisationId}/memberships/{userId}` | Active admin. `204` for soft deletion or an already removed target. An absent target gives `404`. |
 
+### Creation limits
+
+| Scope | Maximum stored records |
+| --- | --- |
+| Per creator | 5 organisations total, including up to 3 demos. The first-sign-in demo uses one slot. |
+| Per organisation | 100 customers, 100 products, 250 orders, 25 memberships and 100 invitations |
+| Per order | 25 line items. The order lifecycle creates at most 3 history entries. |
+
+Demo fixtures, removed memberships and resolved invitations count toward the limits.
+Deleting a demo or an unreferenced customer or product frees a slot. Restoring a
+removed member reuses the existing membership. The API returns `409` with the
+limit when a request would exceed capacity. Existing records remain accessible,
+and matching retries can return their original result at capacity.
+
 ## Review walkthrough
 
 | Scenario | Expected result |

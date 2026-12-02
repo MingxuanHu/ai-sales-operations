@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { PrismaService } from '../dist/database/prisma.service.js'
 
 export async function checkCustomers(app) {
   const apiUrl = (await app.getUrl()) + '/api'
@@ -72,4 +73,16 @@ export async function checkCustomers(app) {
   await request('POST', alphaCustomers, 'bob', 404, input)
   await request('DELETE', item, 'alice', 204)
   await request('GET', item, 'alice', 404)
+
+  // Bring this tenant to the boundary without making 99 separate HTTP requests.
+  await app.get(PrismaService).client.customer.createMany({
+    data: Array.from({ length: 99 }, () => ({ organisationId: alpha.organisationId, name: 'Fixture customer' })),
+  })
+  const full = await request('POST', alphaCustomers, 'alice', 409, input)
+  assert.match(full.message, /Maximum 100 customers/)
+  await request('POST', betaCustomers, 'bob', 201, input)
+  const { customers } = await request('GET', alphaCustomers, 'alice', 200)
+  assert.equal(customers.length, 100)
+  await request('DELETE', alphaCustomers + '/' + customers[0].id, 'alice', 204)
+  await request('POST', alphaCustomers, 'alice', 201, input)
 }

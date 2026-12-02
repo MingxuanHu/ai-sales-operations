@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../database/prisma.service'
 import { OrderStatus, Prisma, type SalesOrder } from '../../generated/prisma/client'
+import { requireCreationCapacity } from '../identity/creation-limits'
 import { approvalThreshold } from '../identity/organisation-settings'
 import { IdentityService } from '../identity/identity.service'
 import { orderInput } from './order-input'
@@ -138,6 +139,10 @@ export class OrdersService {
         if (previous.requestHash !== requestHash) throw new ConflictException('This request ID was already used for a different order.')
         return detail(previous)
       }
+
+      // Check capacity after replaying an existing order, even if its original payload exceeded today's limits.
+      requireCreationCapacity('order lines', 0, lines.length)
+      requireCreationCapacity('orders', await tx.salesOrder.count({ where: { organisationId } }))
 
       const customer = await tx.customer.findUnique({ where: { id: customerId, organisationId } })
       if (!customer) throw new NotFoundException('Customer not found.')

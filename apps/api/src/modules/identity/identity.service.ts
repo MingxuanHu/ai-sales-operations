@@ -6,6 +6,7 @@ import { isUniqueConstraintViolation } from '../../database/prisma-errors'
 import { PrismaService } from '../../database/prisma.service'
 import { Prisma } from '../../generated/prisma/client'
 import { MembershipRole } from '../../generated/prisma/enums'
+import { requireCreationCapacity } from './creation-limits'
 import { isDemoOrganisation, provisionDemo } from './demo-organisation'
 import { approvalThreshold } from './organisation-settings'
 
@@ -56,49 +57,52 @@ export class IdentityService {
     }
   }
 
-  async createOrganisation(userId: string, name: string, requestId: string) {
-    const db = this.database.client
-    try {
-      // Prisma inserts the organisation and uses its new ID to insert the first
-      // admin membership, then SELECTs the new organisation for the result.
-      // That's three data statements on this Prisma version, committed together.
-      const organisation = await db.organisation.create({
+  createOrganisation(userId: string, name: string, requestId: string) {
+    return this.createOwnedOrganisation(userId, requestId, { name })
+  }
+
+  createDemo(userId: string, requestId: string) {
+    return this.createOwnedOrganisation(userId, requestId)
+  }
+
+  private createOwnedOrganisation(userId: string, requestId: string, regular?: { name: string }) {
+    return this.database.client.$transaction(async (tx) => {
+      // Both creation routes take the same per-user lock. PostgreSQL releases it
+      // when the transaction ends, so the next request can count the committed rows.
+      await tx.$queryRaw`
+        SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('organisation-creator:' || ${userId}::uuid::text, 0))
+      `
+      const existing = await tx.organisation.findUnique({
+        where: { createdByUserId_creationRequestId: { createdByUserId: userId, creationRequestId: requestId } },
+      })
+      if (existing) {
+        const matches = regular
+          ? !isDemoOrganisation(existing.settings) && existing.name === regular.name
+          : isDemoOrganisation(existing.settings)
+        if (!matches) throw new ConflictException('Request ID already used')
+        return { organisationId: existing.id, created: false }
+      }
+
+      const where = { createdByUserId: userId }
+      if (!regular) {
+        const demos = await tx.organisation.count({
+          where: { ...where, settings: { path: ['isDemo'], equals: true } },
+        })
+        requireCreationCapacity('demo organisations', demos)
+      }
+      requireCreationCapacity('organisations', await tx.organisation.count({ where }))
+
+      if (!regular) {
+        return { organisationId: await provisionDemo(tx, userId, requestId), created: true }
+      }
+      const organisation = await tx.organisation.create({
         data: {
-          name, createdByUserId: userId, creationRequestId: requestId,
+          name: regular.name, createdByUserId: userId, creationRequestId: requestId,
           memberships: { create: { userId, role: 'admin' } },
         },
       })
-      // true means this request created the organisation, so the controller sends 201.
       return { organisationId: organisation.id, created: true }
-    } catch (error) {
-      // A repeated request may have hit the unique creator/request ID pair.
-      if (!isUniqueConstraintViolation(error)) throw error
-      const existing = await db.organisation.findUnique({
-        // Prisma joins the field names in @@unique with underscores. Supply both
-        // values inside that generated key so findUnique can match the pair.
-        where: { createdByUserId_creationRequestId: { createdByUserId: userId, creationRequestId: requestId } },
-      })
-      if (!existing) throw error
-      if (isDemoOrganisation(existing.settings) || existing.name !== name) throw new ConflictException('Request ID already used')
-      return { organisationId: existing.id, created: false }
-    }
-  }
-
-  async createDemo(userId: string, requestId: string) {
-    const db = this.database.client
-    try {
-      const organisationId = await db.$transaction((tx) => provisionDemo(tx, userId, requestId))
-      return { organisationId, created: true }
-    } catch (error) {
-      // The creation key is shared with regular organisations. Only a demo can satisfy this retry.
-      if (!isUniqueConstraintViolation(error)) throw error
-      const existing = await db.organisation.findUnique({
-        where: { createdByUserId_creationRequestId: { createdByUserId: userId, creationRequestId: requestId } },
-      })
-      if (!existing) throw error
-      if (!isDemoOrganisation(existing.settings)) throw new ConflictException('Request ID already used')
-      return { organisationId: existing.id, created: false }
-    }
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
   }
 
   async overview(organisationId: string, userId: string) {

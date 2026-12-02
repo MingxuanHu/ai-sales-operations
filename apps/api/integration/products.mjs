@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { PrismaService } from '../dist/database/prisma.service.js'
 
 export async function checkProducts(app) {
   const apiUrl = (await app.getUrl()) + '/api'
@@ -79,4 +80,18 @@ export async function checkProducts(app) {
   await request('POST', alphaProducts, 'bob', 404, input)
   await request('DELETE', item, 'alice', 204)
   await request('GET', item, 'alice', 404)
+
+  // Fill the catalogue to one below its limit, then compete for the remaining slot.
+  const db = app.get(PrismaService).client
+  await db.product.createMany({
+    data: Array.from({ length: 98 }, (_, index) => ({
+      ...input, organisationId: alpha.organisationId, sku: 'FIXTURE-' + index,
+    })),
+  })
+  const competing = await Promise.all(['LAST-01', 'LAST-02'].map((sku) => fetch(apiUrl + alphaProducts, {
+    method: 'POST', headers: { authorization: 'Bearer alice', 'content-type': 'application/json' },
+    body: JSON.stringify({ ...input, sku }),
+  })))
+  assert.deepEqual(competing.map(({ status }) => status).sort(), [201, 409])
+  assert.match((await competing.find(({ status }) => status === 409).json()).message, /Maximum 100 products/)
 }
