@@ -1,0 +1,199 @@
+.landing {
+  background: #faf7f0;
+  color: #102f2e;
+}
+
+.hero {
+  /* The gradient keeps the copy legible over the left side of the photo. */
+  background: linear-gradient(90deg, #063a39 0%, #063a39e8 29%, #063a3966 65%, transparent 90%),
+    #063a39 url('../assets/warehouse-hero.jpg') center 42% / cover no-repeat;
+  color: #fffdf7;
+}
+
+.heroContent,
+.previews,
+.footer {
+  width: min(100% - 2rem, 78rem);
+  margin-inline: auto;
+}
+
+.heroContent {
+  padding-block: clamp(3rem, 6vw, 6rem);
+}
+
+.heroContent h1,
+.panel h2 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.035em;
+}
+
+.heroContent h1 {
+  font-size: clamp(2.4rem, 5.4vw, 5rem);
+  line-height: 1.04;
+}
+
+.heroContent > p {
+  max-width: 34rem;
+}
+
+.landing .cta {
+  --button-bg: #ffcb70;
+  --button-hover: #ffdb98;
+  --button-color: #12302e;
+  --button-hover-color: #12302e;
+  color: #12302e;
+  box-shadow: 0 3px 0 #a56524;
+}
+
+.cta [data-position='right'] {
+  font-size: 1.45rem;
+  margin-inline-start: 1.125rem;
+}
+
+.cta:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #a56524;
+}
+
+.cta:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+
+.cta:disabled {
+  box-shadow: none;
+}
+
+.previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  padding-block: clamp(1.75rem, 4vw, 3.5rem);
+}
+
+.panel {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #fffdf8;
+  border-color: #dcd9cf;
+  color: inherit;
+}
+
+.panel h2 {
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+}
+
+.landing .pending {
+  text-transform: none;
+  letter-spacing: normal;
+  color: #684111;
+  background: #f9edd7;
+}
+
+.chart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: end;
+  gap: 5%;
+  height: 8rem;
+  padding-inline: 4%;
+  margin-block: 0.5rem;
+  border-bottom: 1px solid #cbded4;
+  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #e0ebe5 calc(25% - 1px) 25%);
+}
+
+.chart span {
+  background: #148369;
+  border-radius: 4px 4px 0 0;
+}
+
+.message {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.avatar,
+.assistantAvatar,
+.social {
+  display: grid;
+  place-items: center;
+}
+
+.avatar,
+.assistantAvatar {
+  width: 2.375rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.avatar,
+.bubble {
+  background: #ceeedf;
+}
+
+.assistantAvatar {
+  background: #086457;
+  color: white;
+}
+
+.reply {
+  background: #e5f1e8;
+}
+
+.bubble,
+.reply {
+  position: relative;
+  width: fit-content;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.85rem;
+}
+
+/* A small triangle gives each message a speech tail pointing toward its speaker. */
+.bubble::before,
+.reply::before {
+  content: '';
+  position: absolute;
+  top: 0.85rem;
+  left: -0.375rem;
+  width: 0.5rem;
+  height: 0.75rem;
+  background: inherit;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.landing .otherQuestion {
+  border-top: 1px solid #dcd9cf;
+  padding-top: 1rem;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #dcd9cf;
+  padding-block: 0.75rem;
+}
+
+.social {
+  width: 2.75rem;
+  height: 2.75rem;
+  color: #102f2e;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.social:hover {
+  background: #e5f1e8;
+}
+
+@media (max-width: 48rem) {
+  .hero {
+    background-image: linear-gradient(90deg, #063a39f5, #063a39b3), url('../assets/warehouse-hero.jpg');
+    background-position: 67% center;
+  }
+
+  .previews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
