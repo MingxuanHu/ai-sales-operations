@@ -179,12 +179,14 @@
 .social {
   width: 2.75rem;
   height: 2.75rem;
-  color: #102f2e;
+  color: #000;
   border-radius: var(--mantine-radius-sm);
 }
 
-.social:hover {
-  background: #e5f1e8;
+/* Keyboard navigation gets an outline while the mouse hover stays visually quiet. */
+.social:focus-visible {
+  outline: 2px solid #086457;
+  outline-offset: 2px;
 }
 
 @media (max-width: 48rem) {

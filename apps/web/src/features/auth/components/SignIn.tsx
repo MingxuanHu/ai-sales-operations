@@ -69,14 +69,28 @@ export function SignIn({ configured, redirecting, error, onSignIn }: {
             </div>
             {/* These speech bubbles are static text. Only the hero button starts sign-in. */}
             <div className={styles.message}>
-              <span className={styles.avatar} aria-hidden="true">●</span>
+              {/* The visible speaker names label the messages, so these icons are decorative. */}
+              <span className={styles.avatar} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <circle cx="12" cy="7" r="4" />
+                  <path d="M4 21v-2a8 8 0 0 1 16 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" />
+                </svg>
+              </span>
               <div className={styles.bubble}>
                 <Text size="sm" fw={700}>You</Text>
                 <Text>Why is this order pending?</Text>
               </div>
             </div>
             <div className={styles.message}>
-              <span className={styles.assistantAvatar} aria-hidden="true">✦</span>
+              <span className={styles.assistantAvatar} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="25" height="25" fill="none">
+                  <rect x="4" y="8" width="16" height="11" rx="4" stroke="currentColor" strokeWidth="2" />
+                  <path d="M12 5v3M2 12v3m20-3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="12" cy="4" r="1.5" fill="currentColor" />
+                  <circle cx="9" cy="13.5" r="1.25" fill="currentColor" />
+                  <circle cx="15" cy="13.5" r="1.25" fill="currentColor" />
+                </svg>
+              </span>
               <div className={styles.reply}>
                 <Text size="sm" fw={700}>Sales assistant</Text>
                 <Text>The 12% discount requires manager approval.</Text>
@@ -90,13 +104,13 @@ export function SignIn({ configured, redirecting, error, onSignIn }: {
       <footer className={styles.footer}>
         <Text size="sm">Portfolio demo</Text>
         <Group gap="xs">
-          {/* The link names are available to screen readers even though only icons are visible. */}
-          <Anchor className={styles.social} href="https://github.com/MingxuanHu/ai-sales-operations" aria-label="GitHub repository">
+          {/* unstyled keeps Mantine's link colors from overriding the icons' brand colors. */}
+          <Anchor unstyled className={styles.social} href="https://github.com/MingxuanHu/ai-sales-operations" aria-label="GitHub repository">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
               <path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.71 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.63 0c2.15-1.45 3.09-1.15 3.09-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.32-2.63 5.28-5.14 5.56.41.35.77 1.04.77 2.09v3.08c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z" />
             </svg>
           </Anchor>
-          <Anchor className={styles.social} href="https://www.linkedin.com/in/steven-mxhu/" aria-label="Steven Hu on LinkedIn">
+          <Anchor unstyled className={styles.social} href="https://www.linkedin.com/in/steven-mxhu/" aria-label="Steven Hu on LinkedIn">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <rect x="1" y="1" width="22" height="22" rx="2" fill="#0a66c2" />
               <path fill="white" d="M5 9h3v10H5zm1.5-4.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5ZM10 9h3v1.3c.45-.8 1.4-1.5 2.85-1.5 3.05 0 3.65 1.8 3.65 4.13V19h-3v-5.4c0-1.3-.27-2.2-1.6-2.2-1.4 0-1.9.95-1.9 2.2V19h-3Z" />
