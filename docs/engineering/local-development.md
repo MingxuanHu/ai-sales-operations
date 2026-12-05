@@ -107,7 +107,7 @@ Prisma applies both migrations in order through the same command.
 
 1. Start the local stack with `pnpm dev:up` after applying the migrations. Open
    `http://localhost:5173/` so the browser uses the origin registered in Cognito.
-2. Select **Continue to sign in**. In Managed Login, register a synthetic native
+2. Select **Explore the demo**. In Managed Login, register a synthetic native
    account using a test inbox you control, verify the email, and sign in.
    Confirm the app opens the starter demo and **Messages** shows the user ID.
    In **Create organisation**, create an

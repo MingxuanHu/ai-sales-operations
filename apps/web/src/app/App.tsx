@@ -114,8 +114,11 @@ function SalesOperations({ session }: { session?: CognitoSession }) {
     })
   }
 
+  // The public landing page fills the viewport below the shared header.
+  const showLanding = status === 'signed-out' || status === 'redirecting'
+
   return (
-    <AppShell header={{ height: 64 }} padding="md">
+    <AppShell header={{ height: 64 }} padding={showLanding ? 0 : 'md'}>
       <AppShell.Header>
         <Container size="lg" h="100%">
           <Group justify="space-between" h="100%" wrap="nowrap">
@@ -129,7 +132,7 @@ function SalesOperations({ session }: { session?: CognitoSession }) {
         </Container>
       </AppShell.Header>
       <AppShell.Main className="app-main">
-        <Container size="lg" py={{ base: 'lg', sm: 'xl' }}>
+        <Container size="lg" fluid={showLanding} px={showLanding ? 0 : undefined} py={showLanding ? 0 : { base: 'lg', sm: 'xl' }}>
           {/* JSX conditions choose the workspace, a progress message, or the sign-in form. */}
           {status === 'signed-in' && api ? (
             <Suspense fallback={<Text role="status">Loading workspace…</Text>}>
