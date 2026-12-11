@@ -16,16 +16,20 @@
 
 [Issue #79](https://github.com/MingxuanHu/ai-sales-operations/issues/79)
 
-Start by running the existing Prisma migrations, in order, against an empty test schema in DEV DSQL. Record any rejected statements or deployment tooling errors. If required, adapt the deployment path and rerun it from an empty schema. Verify tables, indexes, uniqueness, foreign keys and checks.
+Start by running the existing Prisma migrations, in order, against an empty test schema in DEV DSQL. Record any rejected statements or deployment tooling errors. If required, adapt the deployment path and rerun it from an empty schema. Verify tables, uniqueness, foreign keys and checks. Wait for any asynchronous index builds and constraint validations to succeed before declaring the schema ready. Verify that rerunning the release after an interrupted migration completes safely.
 
 Then run the application locally against DEV DSQL. Review all transactions for DSQL snapshot isolation and optimistic conflicts. Preserve tenant authorization, idempotency and atomic writes. Record the DSQL transaction and testing rules in `AGENTS.md`.
 
-Run `pnpm check` and the complete `pnpm integration-tests` suite locally with DEV DSQL as the database, using isolated synthetic fixtures. Cover concurrent creation, duplicate requests, concurrent approvals, authorization changes during writes, and rollback after an intermediate write. Record the commands, results and DEV target. Keep this phase local through developer review.
+Run the full `pnpm check` with its existing Docker PostgreSQL checks. Add an explicit DEV DSQL test entry point that verifies the connection target before creating isolated synthetic fixtures. Run the full set of API business integration cases against DEV DSQL. Keep the Docker-specific checks and add DSQL coverage for IAM runtime permissions and connection failures. Verify concurrent creation, duplicate requests, concurrent approvals, authorization changes during writes, and rollback after an intermediate write. Record the commands, results and DEV target. Keep this phase local through developer review.
+
+Test the current demo-organisation deletion on DEV with data at the supported business limits, including 250 orders with up to 25 lines each. If deletion exceeds DSQL's transaction mutation limit, implement a durable deletion state that blocks new writes to the organisation. Delete dependent rows in foreign-key order using transactions below the limit, and remove the organisation only after cleanup finishes. A failed or interrupted batch must leave the organisation marked for deletion so an authorized retry can resume cleanup. Verify completion after an interruption, no orphaned rows, no cross-tenant changes, and rejection of concurrent writes while deletion is in progress.
 
 ### 2. Copy Neon demo data once and cut over to Aurora DSQL
 
 [Issue #80](https://github.com/MingxuanHu/ai-sales-operations/issues/80)
 
-Depends on the passing DEV checks and developer authorization for the demo deployment. Provision a separate demo DSQL cluster and deploy the verified schema. Pause demo writes, run one migration script to copy all application data from Neon, and compare table row counts, key relationships, and order totals before changing the API's database target.
+Depends on the passing DEV checks and developer authorization for the demo deployment. Provision a separate demo DSQL cluster and deploy the verified schema. Coordinate the automatic Demo release so it cannot publish against the wrong database during the cutover. Confirm that the release migration step and the Lambda runtime both target Demo DSQL and authenticate with their respective roles.
 
-Verify demo sign-in, a tenant-scoped read and a synthetic order write after cutover. Retain Neon and the previous connection configuration through cutover acceptance.
+Pause demo writes and let in-flight writes finish. Run one migration script to copy all application data from Neon in foreign-key order, with bounded batches and original IDs preserved. Compare table row counts, key relationships and order totals before changing the API's database target.
+
+With public writes still paused, verify sign-in and a tenant-scoped read through the new Lambda release. If the read-only checks fail, switch back to the retained Neon release and connection configuration before reopening writes. After the read-only checks pass, reopen writes and verify a synthetic order write. Retain Neon through cutover acceptance.
