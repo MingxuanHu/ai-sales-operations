@@ -1,4 +1,4 @@
-# Aurora DSQL validation and demo migration
+# M08 - 01 — Aurora DSQL validation and demo migration
 
 **Goal:** Validate the current application against Aurora DSQL in DEV, then migrate the public demo from Neon using the verified code and schema.
 
