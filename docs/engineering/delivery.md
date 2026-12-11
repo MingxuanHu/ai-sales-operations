@@ -4,7 +4,7 @@
 
 **Issue → short-lived branch → implementation and validation → developer review and confirmation → PR → CI + independent AI comments → developer decision → squash merge.**
 
-A milestone spans several PRs. Keep PRs small and `main` buildable. No agent may merge its own changes or deploy without approval. Link real issue and PR evidence when available.
+A milestone spans several PRs. Keep PRs small and `main` buildable. An agent may squash merge after developer review, explicit authorization to merge, and passing required checks. Deployment requires developer authorization. Link real issue and PR evidence when available.
 
 ## Milestone kickoff and GitHub Issues
 

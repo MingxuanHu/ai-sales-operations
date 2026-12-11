@@ -5,7 +5,7 @@
 ## Scope and acceptance
 
 - **In scope.** Read-only, tenant-scoped reporting for fulfilled order count, net sales, a daily net sales chart, and product and customer rankings by net sales. Show cases sold in product rankings.
-- **Out of scope.** Salesperson-specific reporting, exports, forecasting, cross-organisation reporting, GraphQL order details and natural-language queries. M9 can reuse the reporting service behind its own authorised tools.
+- **Out of scope.** Salesperson-specific reporting, exports, forecasting, cross-organisation reporting, GraphQL order details and natural-language queries. M10 can reuse the reporting service behind its own authorised tools.
 - **Acceptance evidence.** In a freshly seeded demo organisation, verify that the default 60-day range shows fulfilled orders, net sales on multiple days and multiple ranked customers and products. Reconcile the totals and rankings against the seeded fulfilled orders. Filter to a smaller range and reconcile the chart and summaries against included orders. Repeat in an empty organisation and verify that switching organisations clears the previous report.
 
 ### Reporting rules

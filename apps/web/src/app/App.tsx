@@ -89,6 +89,8 @@ function SalesOperations({ session }: { session?: CognitoSession }) {
         throw error
       }
     }, requests.signal, expire)
+    // In normal startup, session stays the same reference.
+    // The session dependency here covers callers that supply their own object, as the tests do.
   }, [requests, session])
 
   async function beginSignIn() {
