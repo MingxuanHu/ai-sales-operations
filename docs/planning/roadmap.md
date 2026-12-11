@@ -28,3 +28,7 @@
 **Order:** M1 → M2 → M3 → M4, then feature milestones. After M4, every merged PR exercises the deployed delivery pipeline.
 
 **Milestone specifications:** create one focused `docs/milestones/Mxx-xx-<name>.md` at kickoff, then link its title in this table. Use the [milestone template](../milestones/TEMPLATE.md).
+
+## Temporary projects
+
+- [Aurora DSQL validation and demo migration](../milestones/aurora-dsql.md) — validate the schema and application against DEV DSQL before migrating the public demo from Neon.
