@@ -89,7 +89,7 @@ describe('Cognito browser session', () => {
     url.search = new URLSearchParams({ state: 'fixture-state', error, error_description: description }).toString()
     await expect(createCognitoSession(config).completeSignIn(url)).rejects.toMatchObject({
       stage: 'accountConflict',
-      message: 'An account already exists with these sign-in details. If you registered with Google, choose Sign in with Google and select the same Google account. If you registered with a username, sign in with that username.',
+      message: 'An account already exists with these sign-in details. Sign in with the same account and method you used to register.',
     })
   })
 

@@ -21,16 +21,10 @@ switch (target) {
     const {
       COGNITO_STACK_NAME: stackName,
       COGNITO_DOMAIN_PREFIX: prefix,
-      GOOGLE_OAUTH_CLIENT_ID: clientId,
-      GOOGLE_OAUTH_CLIENT_SECRET_REF: secretRef,
     } = settings;
     if (!stackName || !prefix || stackName === demoStackName) {
       throw new Error('Set a separate development COGNITO_STACK_NAME and COGNITO_DOMAIN_PREFIX in .env.aws.');
     }
-    if (Boolean(clientId) !== Boolean(secretRef)) {
-      throw new Error('Set both GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET_REF to enable Google.');
-    }
-
     const appSettings = parseEnv(readFileSync(new URL('../../.env', import.meta.url), 'utf8'));
     const apiAudience = appSettings.VITE_COGNITO_API_RESOURCE_URL;
     if (!apiAudience) {
@@ -44,7 +38,6 @@ switch (target) {
       apiAudience,
       callbackUrl: 'http://localhost:5173/auth/callback',
       logoutUrl: 'http://localhost:5173/',
-      google: clientId && secretRef ? { clientId, secretRef } : undefined,
     });
     break;
   }

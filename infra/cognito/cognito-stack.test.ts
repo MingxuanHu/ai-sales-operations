@@ -7,7 +7,7 @@ import { CognitoStack } from './cognito-stack.ts';
 const env = { account: '111111111111', region: 'ap-southeast-2' };
 
 // CDK assertions inspect the template locally, without creating AWS resources.
-test('development retains its resource IDs and Google provider dependency', () => {
+test('development retains its resource IDs and ignores legacy Google settings', () => {
   const template = Template.fromStack(new CognitoStack(new App(), 'SalesOperationsDevCognito', {
     env,
     environment: 'development',
@@ -20,9 +20,10 @@ test('development retains its resource IDs and Google provider dependency', () =
   const resources = template.toJSON().Resources;
   assert.equal(resources.DevelopmentUserPool.DeletionPolicy, 'Retain');
   assert.equal(resources.DevelopmentApiResourceServer.Properties.Identifier, 'http://localhost:5173/api');
-  assert.deepEqual(resources.PublicAppClient.DependsOn, ['GoogleIdentityProvider']);
+  template.resourceCountIs('AWS::Cognito::UserPoolIdentityProvider', 0);
+  assert.doesNotMatch(JSON.stringify(resources), /secretsmanager:/);
   template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
-    SupportedIdentityProviders: ['COGNITO', 'Google'],
+    SupportedIdentityProviders: ['COGNITO'],
     CallbackURLs: ['http://localhost:5173/auth/callback'],
     LogoutURLs: ['http://localhost:5173/'],
   });

@@ -73,7 +73,7 @@ After changing API source, stop the app processes with `Ctrl+C` and rerun `pnpm 
 
 Use the repository-root `.env` for all local React and NestJS configuration. Add new application keys to the root `.env.example` template. Define each shared public setting once under its `VITE_` name. Map that value to the corresponding backend setting in local NestJS configuration. Reserve `VITE_` for values safe to expose in the browser. See the [hosting decision](../decisions/0003-hosting.md#application-configuration) for deployed configuration.
 
-Use `.env.aws` for infrastructure setup details such as the AWS account, SSO profile, stack name and Google secret reference. Git ignores both populated files and allows the two example templates to be committed. Vite's `envDir` points at the repository root so it loads the same `.env` as NestJS.
+Use `.env.aws` for infrastructure setup details such as the AWS account, SSO profile, stack name and demo Google secret reference. Git ignores both populated files and allows the two example templates to be committed. Vite's `envDir` points at the repository root so it loads the same `.env` as NestJS.
 
 ## Environments
 
@@ -112,13 +112,13 @@ Prisma applies both migrations in order through the same command.
    Confirm the app opens the starter demo and **Messages** shows the user ID.
    In **Create organisation**, create an
    organisation, and verify that its overview shows the **admin** role.
-3. Open a separate browser session and sign in with the configured synthetic
-   Google test account. Copy its application user ID from **Messages**.
+3. Open a separate browser session and sign in with a second synthetic
+   native account. Copy its application user ID from **Messages**.
    In the administrator's organisation workspace, select **Settings**.
    Enter that ID under **Invite staff**, select a role, and send the invitation. Check the role and
-   expiry in the confirmation. Check that **Messages** in the Google account shows a badge for the pending invitation. Refresh that inbox
+   expiry in the confirmation. Check that **Messages** in the second account shows a badge for the pending invitation. Refresh that inbox
    and leave that view open. Revoke the invitation as the administrator, then
-   try to accept the stale invitation in the Google account's view. Confirm
+   try to accept the stale invitation in the second account's view. Confirm
    that acceptance fails and refreshing removes the invitation. Send a fresh
    invitation, accept it from the inbox, and confirm the offered role appears
    in the organisation workspace.
