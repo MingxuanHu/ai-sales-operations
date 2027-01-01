@@ -95,7 +95,7 @@ The Issue 13 TypeScript CDK app defines the User Pool, Managed Login domain, bra
    | --- | --- |
    | User Pool | Essentials tier, native self-registration, username-only sign-in, required and automatically verified email, and email sign-in alias disabled. Enable pool deletion protection and retain the pool on stack deletion and replacement. |
    | Domain and branding | Development prefix, Managed Login version 2, and default Cognito Managed Login branding attached to the app client. |
-   | Public app client | Native Cognito as the sole provider for the first deployment, OAuth authorization code grant only, `openid` scope, client-secret generation disabled. The local OAuth client supplies PKCE S256. |
+   | Public app client | Native Cognito as the sole provider, OAuth authorization code grant only, `openid` scope, client-secret generation disabled. The local OAuth client supplies PKCE S256. |
    | API resource server | Identifier matches `VITE_COGNITO_API_RESOURCE_URL` in the root `.env`. This registers the audience inside the pool. NestJS serves the API and login uses the existing `openid` scope. |
    | URL allowlists | Callback `http://localhost:5173/auth/callback` and sign-out `http://localhost:5173/`. |
    | Tokens | 10-minute access and ID tokens, 8-hour refresh token, refresh rotation with a 5-second grace period, and token revocation. Disable `ALLOW_REFRESH_TOKEN_AUTH` and refresh through the OAuth token endpoint. |
@@ -113,46 +113,11 @@ The Issue 13 TypeScript CDK app defines the User Pool, Managed Login domain, bra
 
    In **CloudFormation → Stacks → Change sets**, confirm the change set is executable and review its proposed resources. For updates, stop if the pool would be removed or replaced, including conditional replacement. Check whether the app client or domain would change. An empty change set needs no execution. [CloudFormation change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html)
 4. **Execute the reviewed change set.** After developer approval, choose **Execute change set** in CloudFormation and watch **Events** for `CREATE_COMPLETE` or `UPDATE_COMPLETE`. If it rolls back, inspect the first failed resource event, fix the cause and prepare a fresh change set. For an update, compare the User Pool ID before and after.
-5. **Verify the resource server and copy the deployed domain.** Check that the stack **Resources** tab lists `DevelopmentApiResourceServer` and that its physical ID matches the API resource URL. In step 6, pass that same value as `resource` and verify the access token audience at sign-in and after refresh. Open the stack's **Outputs** tab and copy the Managed Login URL. Confirm it matches **Amazon Cognito → User pools → your development pool → Branding → Domain** in the workload Region. Use that exact URL for Google registration in step 5.
+5. **Verify the resource server and copy the deployed domain.** Check that the stack **Resources** tab lists `DevelopmentApiResourceServer` and that its physical ID matches the API resource URL. In step 6, pass that same value as `resource` and verify the access token audience at sign-in and after refresh. Open the stack's **Outputs** tab and copy the Managed Login URL. Confirm it matches **Amazon Cognito → User pools → your development pool → Branding → Domain** in the workload Region.
 
-### 5. Register Google and update the Cognito stack
+### 5. Verify native-only development sign-in
 
-#### A. Copy the deployed Cognito URLs
-
-1. In the AWS Console, select the development Region and open **CloudFormation → Stacks → your Cognito stack → Outputs**. Copy the value of `ManagedLoginUrl` without a trailing slash. For the Sydney example, it is `https://sales-ops-dev-k7m4.auth.ap-southeast-2.amazoncognito.com`. Use the value from your own stack.
-2. Append `/oauth2/idpresponse` to that base URL and save the complete URL as `GOOGLE_OAUTH_REDIRECT_URI` in the root `.env.aws`. The Sydney example looks like this:
-
-   ```text
-   https://sales-ops-dev-k7m4.auth.ap-southeast-2.amazoncognito.com/oauth2/idpresponse
-   ```
-
-   Google returns users to this HTTPS endpoint. Cognito then returns them to the app's existing localhost callback. [AWS Google federation setup](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp-google.html)
-
-#### B. Create the Google OAuth client
-
-1. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview). Use the project picker at the top to select or create a development project. Record its **Project ID** as `GOOGLE_CLOUD_PROJECT_ID` in `.env.aws`.
-2. If Google asks you to configure the app, choose **Get started**. Enter a development app name such as **Sales Operations Dev**, select a user support email, and enter a developer contact email. Choose **External** if you plan to test with a personal Google account. Keep the app in **Testing**. Under **Audience → Test users**, add the Google account you plan to use for the smoke test if the section is available.
-3. Under **Branding → Authorized domains**, use `amazoncognito.com` for the Cognito-hosted domain if prompted. Under **Data Access**, use the basic sign-in scopes for OpenID, email and profile.
-4. Open **Clients → Create client**. Set **Application type** to **Web application** and name it **Sales Operations Dev Cognito**.
-5. Under **Authorized JavaScript origins**, choose **Add URI** and paste the base `ManagedLoginUrl` from part A. Under **Authorized redirect URIs**, choose **Add URI** and paste the full URL ending in `/oauth2/idpresponse`. Choose **Create**.
-6. Copy the **Client ID** to `GOOGLE_OAUTH_CLIENT_ID` in `.env.aws`. Keep the **Client secret** available for the next part and paste it directly into AWS Secrets Manager. Keep the secret out of both env files, Git, chat and screenshots. [AWS Google OAuth client settings](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp-google.html), [Google OAuth app states](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)
-
-#### C. Save the client secret in AWS
-
-1. In the development AWS account, switch to the same Region as the Cognito stack. Open **Secrets Manager → Store a new secret**. If you already have the secret in Key/value pairs with the key `client_secret`, use its existing reference in step 4 below.
-2. Choose **Other type of secret**. In **Key/value pairs**, enter `client_secret` in the key field and paste the Google OAuth client secret in the value field. Keep the default encryption key unless your account requires a different one. Choose **Next**.
-3. Enter a name such as `sales-operations/dev/google-oauth`. Choose **Next**, leave automatic rotation off for this manually managed Google credential, choose **Next** again, then **Store**.
-4. Open the saved secret and copy its **Secret name** or **ARN** into `GOOGLE_OAUTH_CLIENT_SECRET_REF` in `.env.aws`. This field identifies the secret for CloudFormation. [AWS Secrets Manager console steps](https://docs.aws.amazon.com/secretsmanager/latest/userguide/create_secret.html)
-
-#### D. Hand off the CDK update
-
-Once the four `GOOGLE_*` fields are filled in and the secret is stored, the manual setup is complete. The CDK app enables Google when both `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET_REF` are set. Synthesize the stack again with those values in place.
-
-The CDK update adds Google alongside native Cognito on the existing app client, requests `openid email profile`, and maps Google `email` and `email_verified` to the pool attributes. CloudFormation reads the `client_secret` JSON key through a Secrets Manager dynamic reference. The CloudFormation execution role needs access to that secret.
-
-Use the [change-set workflow](#4-create-the-development-cognito-pool-with-cloudformation) with a fresh name. Expect one Google provider to be added and the existing app client to be updated. Verify the pool, domain and app client are preserved. After the reviewed update, confirm Managed Login offers Google and continue to step 6.
-
-When rotating the Google credential later, update the secret and the Cognito identity-provider resource so CloudFormation resolves the new value, then repeat the Google smoke test. [CloudFormation secret references](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/dynamic-references-secretsmanager.html)
+For an existing federated development pool, review the update from step 4. Expect removal of `GoogleIdentityProvider` and an in-place change to `PublicAppClient`. Verify that the client supports only `COGNITO` before scheduling deletion of the development Google secret. Keep the demo secret. Development ignores legacy `GOOGLE_*` settings.
 
 ### 6. Record public settings and smoke-test login
 
@@ -162,9 +127,9 @@ Before the React integration lands, use a local OAuth/OIDC test client that can 
 
 1. Start authorization at `/oauth2/authorize` with `response_type=code`, the client ID, the exact callback, `scope=openid`, the API `resource`, random `state` and `nonce`, and the PKCE challenge with `code_challenge_method=S256`. Register a synthetic native username using a test email inbox you control, confirm the verification code, and sign in.
 2. Check the callback URL and matching `state`. Exchange the code at `/oauth2/token` with the same redirect URI and original PKCE verifier. Verify the returned access token locally against the pool's signing keys and check the issuer, `client_id`, `token_use=access`, expiry and `aud=http://localhost:5173/api`. Verify the ID token and its nonce through the OIDC client. Use a fresh code for each exchange test.
-3. Re-run the flow in a fresh browser session using Google. Use the same controlled test email as the native signup to verify that the two sign-in methods produce distinct Cognito subjects. Record the observed result and investigate any email or mapping error before declaring the test passed.
+3. Confirm Managed Login offers native sign-in and no Google option.
 4. Refresh via `/oauth2/token` with `grant_type=refresh_token`, the public client ID and the latest refresh token. Confirm the access token still has the same API audience and the response provides a new refresh token. After the five-second grace period, try the previous refresh token once and verify rejection.
-5. Revoke the latest refresh token at `/oauth2/revoke`, then visit `/logout` with the client ID and `logout_uri=http://localhost:5173/`. Confirm the sign-out redirect and verify that the revoked refresh token can no longer refresh. The Google browser session can remain signed in.
+5. Revoke the latest refresh token at `/oauth2/revoke`, then visit `/logout` with the client ID and `logout_uri=http://localhost:5173/`. Confirm the sign-out redirect and verify that the revoked refresh token can no longer refresh.
 6. Start a new authorization request with an unregistered callback such as `http://localhost:5173/unregistered`. Confirm Cognito rejects it without delivering an authorization code to that address.
 7. Record the date, Region, stack status, whether the pool ID was preserved on update, and the pass/fail result of each check. Keep passwords, tokens, verification codes and identity details out of the evidence. Run `node scripts/check-docs.mjs`. [Cognito token endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/token-endpoint.html), [Cognito logout endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html)
 
@@ -191,8 +156,8 @@ For M3, carry forward the CDK resource settings and smoke-test procedure. Use a 
 ### 2. Register a separate demo Google OAuth client
 
 1. In [Google Cloud](https://console.cloud.google.com/), create a project for the demo. Open **Google Auth Platform** and choose **Get started**. Enter **AI Sales Operations Demo**, a monitored support and contact email, and **External** for the audience. Leave publishing status at **Testing** and add only controlled synthetic Google accounts under **Audience → Test users**.
-2. Copy the demo stack's deployed `ManagedLoginUrl` from CloudFormation **Outputs**. Use `amazoncognito.com` under **Branding → Authorized domains**, use basic OpenID, email and profile scopes in **Data Access**, and create a **Web application** client named **AI Sales Operations Demo Cognito**. Enter the Cognito Managed Login URL as the JavaScript origin and that URL plus `/oauth2/idpresponse` as the redirect URI. Leave the development OAuth client and its settings in place. [AWS demo federation settings](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp-google.html)
-3. Store the Google secret directly in Secrets Manager in the demo stack's Region as in [M2 step 5C](#c-save-the-client-secret-in-aws). Use a separate name such as `sales-operations/demo/google-oauth` and the JSON key `client_secret`. Keep the secret value out of Git and the env files. In the ignored root `.env.aws`, set `DEMO_GOOGLE_OAUTH_CLIENT_ID` to the demo client ID and `DEMO_GOOGLE_OAUTH_CLIENT_SECRET_REF` to the secret name or ARN.
+2. Copy the demo stack's deployed `ManagedLoginUrl` from CloudFormation **Outputs**. Use `amazoncognito.com` under **Branding → Authorized domains**, use basic OpenID, email and profile scopes in **Data Access**, and create a **Web application** client named **AI Sales Operations Demo Cognito**. Enter the Cognito Managed Login URL as the JavaScript origin and that URL plus `/oauth2/idpresponse` as the redirect URI. [AWS demo federation settings](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-social-idp-google.html)
+3. Store the Google secret directly in Secrets Manager in the demo stack's Region using **Store a new secret → Other type of secret**. Use a separate name such as `sales-operations/demo/google-oauth` and the JSON key `client_secret`. Keep the secret value out of Git and the env files. In the ignored root `.env.aws`, set `DEMO_GOOGLE_OAUTH_CLIENT_ID` to the demo client ID and `DEMO_GOOGLE_OAUTH_CLIENT_SECRET_REF` to the secret name or ARN.
 4. Keep Google in **Testing**. Google's basic sign-in scopes are exempt from the Testing user-list restriction, so Google accounts can sign in once the provider is enabled on the app client. NestJS still enforces organisation membership for tenant resources. [Google Auth Platform audience rules](https://support.google.com/cloud/answer/15549945)
 
 ### 3. Deploy Google federation

@@ -21,7 +21,7 @@ const refreshWindow = 30_000
 const callbackMessages = {
   attempt: 'This sign-in attempt could not be matched or has expired. Start sign-in again in this tab.',
   provider: 'Managed Login could not complete sign-in. If you already have an account, try again using the same sign-in method and account you used before.',
-  accountConflict: 'An account already exists with these sign-in details. If you registered with Google, choose Sign in with Google and select the same Google account. If you registered with a username, sign in with that username.',
+  accountConflict: 'An account already exists with these sign-in details. Sign in with the same account and method you used to register.',
   exchange: 'The app could not exchange the sign-in code with Cognito. Please try again.',
   keys: 'The app could not load Cognito’s public signing keys. Check your connection and try again.',
   verification: 'The app could not verify the sign-in response. Please try again.',

@@ -49,8 +49,8 @@ export class CognitoStack extends Stack {
       managedLoginVersion: 2,
     });
 
-    // Both environments can publish their domain before Google OAuth registration.
-    const google = props.google
+    // Ignore stale development settings even when callers supply a Google client.
+    const google = isDemo && props.google
       ? new CfnUserPoolIdentityProvider(this, 'GoogleIdentityProvider', {
         userPoolId: pool.ref,
         providerName: 'Google',

@@ -29,7 +29,7 @@ export function SignIn({ configured, redirecting, error, onSignIn }: {
             >
               Explore the demo
             </Button>
-            <Text id="sign-in-options" size="sm">Sign in or create an account to get started. Google sign-in available.</Text>
+            <Text id="sign-in-options" size="sm">Sign in or create an account to get started.</Text>
           </Stack>
           {/* React renders each alert only when its condition holds. */}
           {!configured && <Alert color="yellow">Configure Cognito in the repository’s root .env to enable sign-in.</Alert>}
